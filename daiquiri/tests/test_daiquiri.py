@@ -9,6 +9,7 @@
 #    WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 #    License for the specific language governing permissions and limitations
 #    under the License.
+import datetime
 import io
 import json
 import logging
@@ -69,8 +70,16 @@ class TestDaiquiri(unittest.TestCase):
             )
         )
         daiquiri.getLogger(__name__).warning("foobar")
-        expected: dict[str, typing.Any] = {"message": "foobar"}
-        self.assertEqual(expected, json.loads(stream.getvalue()))
+        record = json.loads(stream.getvalue())
+        timestamp = record.pop("timestamp")
+        # ISO 8601 timestamp with a UTC offset
+        self.assertIsNotNone(datetime.datetime.fromisoformat(timestamp).tzinfo)
+        expected: dict[str, typing.Any] = {
+            "level": "WARNING",
+            "logger": __name__,
+            "message": "foobar",
+        }
+        self.assertEqual(expected, record)
 
     def test_setup_json_formatter_with_extras(self) -> None:
         stream = io.StringIO()
@@ -82,8 +91,17 @@ class TestDaiquiri(unittest.TestCase):
             )
         )
         daiquiri.getLogger(__name__).warning("foobar", foo="bar")
-        expected: dict[str, typing.Any] = {"message": "foobar", "foo": "bar"}
-        self.assertEqual(expected, json.loads(stream.getvalue()))
+        record = json.loads(stream.getvalue())
+        self.assertIn("timestamp", record)
+        expected: dict[str, typing.Any] = {
+            "level": "WARNING",
+            "logger": __name__,
+            "message": "foobar",
+            "foo": "bar",
+        }
+        self.assertEqual(
+            expected, {k: v for k, v in record.items() if k != "timestamp"}
+        )
 
     def test_get_logger_set_level(self) -> None:
         logger = daiquiri.getLogger(__name__)
@@ -96,7 +114,7 @@ class TestDaiquiri(unittest.TestCase):
         line = stream.getvalue()
         self.assertIn("WARNING  py.warnings: ", line)
         self.assertIn(
-            "daiquiri/tests/test_daiquiri.py:95: "
+            "daiquiri/tests/test_daiquiri.py:113: "
             'UserWarning: omg!\n  warnings.warn("omg!")\n',
             line,
         )
