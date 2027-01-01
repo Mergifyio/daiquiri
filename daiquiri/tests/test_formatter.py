@@ -16,6 +16,23 @@ import unittest
 import daiquiri
 
 
+class TestTerminalLevels(unittest.TestCase):
+    def test_unmapped_level_on_a_terminal(self) -> None:
+        class Terminal(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        handler = daiquiri.handlers.TTYDetectorStreamHandler(Terminal())
+        fmt = "%(color)s%(levelname)s: %(message)s%(color_stop)s"
+        handler.setFormatter(daiquiri.formatter.ColorExtrasFormatter(fmt=fmt))
+        record = logging.LogRecord("worker", 25, "", 0, "ready", (), None)
+        record.levelname = "NOTICE"
+        self.assertEqual(handler.format(record), "NOTICE: ready")
+
+        info = logging.LogRecord("worker", logging.INFO, "", 0, "ready", (), None)
+        self.assertEqual(handler.format(info), "\033[00;36mINFO: ready\033[0m")
+
+
 class TestColorExtrasFormatter(unittest.TestCase):
     logger: daiquiri.KeywordArgumentAdapter
     stream: io.StringIO

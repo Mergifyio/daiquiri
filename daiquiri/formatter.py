@@ -45,7 +45,10 @@ class ColorFormatter(logging.Formatter):
 
     def add_color(self, record: types.ColoredLogRecord) -> None:
         """Add color to a record."""
-        if getattr(record, "_stream_is_a_tty", False):
+        if (
+            getattr(record, "_stream_is_a_tty", False)
+            and record.levelno in self.LEVEL_COLORS
+        ):
             record.color = self.LEVEL_COLORS[record.levelno]
             record.color_stop = self.COLOR_STOP
         else:
