@@ -185,5 +185,10 @@ class DatadogFormatter(jsonlogger.JsonFormatter):
 
 
 TEXT_FORMATTER = ColorExtrasFormatter(fmt=DEFAULT_EXTRAS_FORMAT)
-JSON_FORMATTER = jsonlogger.JsonFormatter()
+JSON_FORMATTER = jsonlogger.JsonFormatter(
+    "{timestamp}{levelname}{name}{message}",
+    style="{",
+    timestamp=True,
+    rename_fields={"levelname": "level", "name": "logger"},
+)
 DATADOG_FORMATTER = DatadogFormatter()
